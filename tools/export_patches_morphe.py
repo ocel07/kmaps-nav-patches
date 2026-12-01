@@ -13,12 +13,27 @@ from export_patches_naver import ID  # noqa: E402
 
 SITES = os.path.join(HERE, '..', 'patches', 'src', 'main', 'kotlin', 'app', 'kmaps', 'patches', 'naver', 'NaverSites.kt')
 MRC = 'com/naver/maps/navi/mapmatching/internal/routeMatching/reroute/internal/MergeRoadChecker'
+RMR = 'com/naver/maps/navi/mapmatching/RealMapMatchingRunner'
+TER = 'com/naver/maps/navi/v2/internal/remote/trafficevent/TrafficEventRepository'
+GIV = 'com/naver/maps/navi/mapmatching/internal/gpsSelection/GpsItemValidator'
 HAND = [  # class, note, anchor first line, patch id  (NaverPatch.kt)
     ('com/naver/map/core/common/location/FusedLocationSource', 'N1 setInterval', 'const-wide/16 *, 0x3e8', 'N1'),
     ('com/naver/map/core/common/location/SystemLocationSource', 'N1 minTime', 'const-wide/16 *, 0x3e8', 'N1'),
     ('com/naver/map/core/navigation/NaviStore', 'B3 track', 'if-eqz *, L', 'guide-B3'),
     (MRC, 'M9 merge miss', 'add-int/lit8 v0, v0, 0x1', 'M9'),
     (MRC, 'M9 merge skip', 'add-int/lit8 v0, v0, 0x1', 'M9'),
+    # 6.13 rewrites (coroutine timer, merged StopFilter, TrafficEventRepository detail counter now used)
+    (RMR, 'R3 poll', 'const-wide/16 *, 0x3e8', 'R1/R3'),
+    (RMR, 'R1 tick', 'invoke-virtual {p0}, Lcom/naver/maps/navi/mapmatching/MapMatchingRunnerBase;->*()'
+                     'Lcom/naver/maps/navi/v2/shared/api/mapmatching/model/MMGuidePoint;', 'R1/R3'),
+    ('com/naver/maps/navi/mapmatching/internal/locationBank/component/stopFilter/StopFilter', 'F1 stop buffer',
+     'iget-object *, p0, Lcom/naver/maps/navi/mapmatching/internal/locationBank/component/stopFilter/StopFilter;->*:'
+     'Lkotlin/collections/ArrayDeque;', 'F1'),
+    (TER, 'A2 detail count', 'add-int/2addr *, *', 'guide-A2'),
+    (TER, 'A2 detail init', 'invoke-virtual {p0}, L%s;->o()I' % TER, 'guide-A2'),
+    (GIV, 'G7 frozen dist', 'const-wide/high16 v2, 0x3ff0000000000000', 'G7'),
+    (GIV, 'G7 frozen count', 'iget *, p0, L%s;->*:I' % GIV, 'G7'),
+    (GIV, 'G7 frozen limit', 'const/4 *, 0x3', 'G7'),
 ]
 
 

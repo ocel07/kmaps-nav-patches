@@ -10,8 +10,10 @@
 | `naver_ledger_6.10.0.16.tsv` | 297행: PATCHED 118 · OK 70 · INACTIVE 20 · OUT 89 · 미분류 0 |
 | `naver_rules_6.11.2.2.tsv` | 6.11.2.2 규칙(6.10 규칙 − 대상 없어진 정확 규칙 + 6.11 판정) |
 | `naver_ledger_6.11.2.2.tsv` | 410행: PATCHED 120 · OK 78 · INACTIVE 28 · OUT 184 · 미분류 0 (패치 행은 Morphe 사이트) |
-| `naver_rules_6.12.2.4.tsv` | 6.12.2.4 규칙(6.11 규칙 − STALE 4 + 6.12 판정 7: `setInterval` 이름 n1, R2 인자 추가, Compose 차선 UI 등). **다음 버전은 이 파일에서 시작** |
-| `naver_ledger_6.12.2.4.tsv` | 413행: PATCHED 120 · OK 81 · INACTIVE 28 · OUT 184 · 미분류 0 |
+| `naver_rules_6.12.2.4.tsv` | 6.12.2.4 규칙(6.11 규칙 − STALE 4 + 6.12 판정 7: `setInterval` 이름 n1, R2 인자 추가, Compose 차선 UI 등) |
+| `naver_ledger_6.12.2.4.tsv` | 413행: PATCHED 120 · OK 81 · INACTIVE 28 · OUT 184 · 미분류 0 (12-01 이전 스캐너 기준) |
+| `naver_rules_6.13.1.2.tsv` | 6.13.1.2 규칙(6.12 규칙 − STALE 20 + 6.13 판정 31: 코루틴 맵매칭 타이머, `StopFilter` 통합, 새 `GpsItemValidator`, 코루틴 `delay` TIMER 14종). **다음 버전은 이 파일에서 시작** |
+| `naver_ledger_6.13.1.2.tsv` | 455행: PATCHED 130 · OK 95 · INACTIVE 27 · OUT 203 · 미분류 0 |
 | `kakao_scope.txt` | 카카오맵 스캔 범위(소스 파일 이름 패턴, `module:` Kotlin 모듈, `pkg:` 패키지) |
 | `kakao_rules_5.17.8.tsv` | 카카오맵 5.17.8 규칙. 키가 **원래 소스 파일 이름**(아래 "카카오맵") |
 | `kakao_ledger_5.17.8.tsv` | 389행: PATCHED 6 · OK 87 · INACTIVE 38 · OUT 258 · 미분류 0 |
@@ -77,6 +79,14 @@ python tools/export_patches_morphe.py --out $W/patches_<ver>.tsv          # Nave
 python tools/ledger.py --hits $W/hits_<ver>.tsv --hits $W/patches_<ver>.tsv --rules ledger/naver_rules_<ver>.tsv --out ledger/naver_ledger_<ver>.tsv --strict
 ```
 
+- 스캔 범위: dex 전체를 넣으면 Windows에서 한 시간 넘게 걸린다(파일 I/O). `idx/classesN.txt`에서 내비 패키지
+  (`com/naver/maps/navi/`, `com/naver/map/core/navigation/`)나 `requestLocationUpdates`·`gms/location/LocationRequest;->`가 나오는 dex만
+  별도 루트로 옮겨 스캔하면 5분이다. 6.12.2.4 원장을 이 방식으로 그대로 재현했다(12-01, 차이 0).
+- TIMER 보강(12-01): R8이 `DelayKt.delay(J)`를 `DelayKt.b`처럼 줄이면 예전 패턴(`…;->delay`)이 못 잡았다(6.13의 1초 맵매칭 타이머가
+  이렇게 숨었음). 이제 `DelayKt`의 `J` 인자 메서드는 이름과 상관없이 `DelayKt;->delay`로 기록한다. 6.12 이전 원장은 예전 스캐너
+  기준이라 지금 스캐너로 다시 돌리면 코루틴 타이머 약 20행이 미분류로 나온다(6.13 규칙에 같은 키가 있음).
+- 버전마다 다른 지점: `PATCH` 행은 묶음의 모든 지점을 내보낸다. 6.13에서 없어진 옛 지점(러너블, `MobileStopFilter`)도 6.13 원장에
+  PATCH 행으로 남는다(적용 로그에서는 `skip`).
 - `UNCLASSIFIED`: 코드를 보고 판정한 뒤 규칙을 추가한다(고쳐야 하면 `NaverSites.kt`/`NaverPatch.kt`에도). 0이 될 때까지 빌드를 내보내지 않는다.
 - `STALE rule`: 규칙이 아무것도 못 맞췄다 → 코드가 없어졌거나 키가 바뀌었다. 같은 코드를 찾아 규칙 키를 고친다.
 - `export_patches_morphe.py`의 `HAND` 목록은 `NaverPatch.kt` 손작성 지점과 맞춰 둔다(새 손작성 지점을 넣으면 같이 추가). 6.11.2.2 원장을 그대로 재현하는 것을 확인했다(11-15).
