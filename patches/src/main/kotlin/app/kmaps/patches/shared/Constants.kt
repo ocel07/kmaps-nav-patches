@@ -14,6 +14,7 @@ object Constants {
         // NAVER signing certificate (CN=sungho park, O=nhn)
         signatures = setOf("0b8b8523bb4aeffa346e4bdd4fbf7d193450569aa14aaad4adfd94a3f7b227bb"),
         targets = listOf(
+            AppTarget(version = "6.13.1.2"),
             AppTarget(version = "6.12.2.4"),
             AppTarget(version = "6.11.2.2"),
             AppTarget(version = "6.10.0.16"),

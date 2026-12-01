@@ -105,6 +105,8 @@ def scan_method(dex, cls, sig, body, emit):
             args, owner, meth = regs(m.group(1)), m.group(2), m.group(3)
             ref = f'{owner}->{meth}'
             last_inv = (ref, i)
+            if owner == 'Lkotlinx/coroutines/DelayKt;' and m.group(4).startswith('J'):
+                ref = f'{owner}->delay'   # R8 renames delay(J) (NAVER 6.13: DelayKt.b) -> keep the key stable
             if TIMER.search(ref):
                 ks = [rv[r][1] for r in args if rv.get(r) and rv[r][0] == 'constw']
                 emit('TIMER', dex, cls, mname, desc, ref, ks[0] if ks else '', l[:120])

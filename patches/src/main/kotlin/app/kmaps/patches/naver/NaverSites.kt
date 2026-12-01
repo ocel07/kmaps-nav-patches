@@ -6,17 +6,20 @@ import app.kmaps.patches.shared.Op
 import app.kmaps.patches.shared.Site
 
 internal val NAVER_SITES: List<Site> = listOf(
+    // R1/R3 Handler runnable: up to 6.12 (6.13 runs the timer as a coroutine -> NaverPatch.kt "R1 tick"/"R3 poll")
     Site(
         cls = "Lcom/naver/maps/navi/mapmatching/RealMapMatchingRunner\$MapMatchingRunnable;", note = "run()V", desc = null, count = 1,
         anchor = listOf("iget-object v0, p0, Lcom/naver/maps/navi/mapmatching/RealMapMatchingRunner\$MapMatchingRunnable;->Z:Lcom/naver/maps/navi/mapmatching/RealMapMatchingRunner;", "invoke-virtual {v0}, Lcom/naver/maps/navi/mapmatching/MapMatchingRunnerBase;->*()Lcom/naver/maps/navi/v2/shared/api/mapmatching/model/MMGuidePoint;"),
         ops = listOf(Op("I", 1, "invoke-virtual {v0}, Lcom/naver/maps/navi/mapmatching/MapMatchingRunnerBase;->a()Lcom/naver/maps/navi/mapmatching/LocationSnapshot;\nmove-result-object v1\ninvoke-static {v1}, Lcom/naver/maps/navi/mapmatching/RateGate;->shouldRun(Lcom/naver/maps/navi/mapmatching/LocationSnapshot;)Z\nmove-result v1\nif-eqz v1, :rg_skip")),
         labels = mapOf("rg_skip" to ("K" to "2")),
+        optional = true, requiredIn = UP_TO_612,
     ),
     Site(
         cls = "Lcom/naver/maps/navi/mapmatching/RealMapMatchingRunner\$MapMatchingRunnable;", note = "run()V", desc = null, count = 1,
         anchor = listOf("const-wide/16 v1, 0x3e8"),
         ops = listOf(Op("R", 0, "const-wide/16 v1, 0x32")),
         labels = mapOf(),
+        optional = true, requiredIn = UP_TO_612,
     ),
     Site(
         cls = "Lcom/naver/maps/navi/mapmatching/internal/routeMatching/reroute/internal/RerouteBufferManager;", note = "c(", desc = null, count = 1,
@@ -282,11 +285,13 @@ internal val NAVER_SITES: List<Site> = listOf(
         ops = listOf(Op("I", 1, "invoke-static {v2}, Lcom/naver/maps/navi/mapmatching/RateGate;->sec(I)I\nmove-result v2")),
         labels = mapOf(),
     ),
+    // F1 up to 6.12 (6.13 merged the mobile and AVN filters into StopFilter -> NaverPatch.kt "F1 stop buffer")
     Site(
         cls = "Lcom/naver/maps/navi/mapmatching/internal/locationBank/component/stopFilter/MobileStopFilter;", note = "h(", desc = null, count = 1,
         anchor = listOf("iget-object p2, p0, Lcom/naver/maps/navi/mapmatching/internal/locationBank/component/stopFilter/MobileStopFilter;->c:Lkotlin/collections/ArrayDeque;", "const/16 p3, 0xa"),
         ops = listOf(Op("CF", 0, "invoke-static {}, Lcom/naver/maps/navi/mapmatching/RateGate;->gateStopBuf()Z\nmove-result p3\nif-eqz p3, :rg_nobuf")),
         labels = mapOf("rg_nobuf" to ("NEXT" to "return-void")),
+        optional = true, requiredIn = UP_TO_612,
     ),
     Site(
         cls = "Lcom/naver/maps/navi/mapmatching/internal/locationBank/component/vectorAngle/VectorAngle;", note = "c(", desc = null, count = 1,
@@ -377,7 +382,8 @@ internal val NAVER_SITES: List<Site> = listOf(
     ),
     Site(
         cls = "Lcom/naver/maps/navi/v2/internal/remote/trafficevent/TrafficEventRepository;", note = "<init>(", desc = null, count = 1,
-        anchor = listOf("invoke-virtual {p0}, Lcom/naver/maps/navi/v2/internal/remote/trafficevent/TrafficEventRepository;->p()I", "move-result p1", "iput p1, p0, Lcom/naver/maps/navi/v2/internal/remote/trafficevent/TrafficEventRepository;->e:I"),
+        // counter field renamed by R8 (e up to 6.12, f in 6.13)
+        anchor = listOf("invoke-virtual {p0}, Lcom/naver/maps/navi/v2/internal/remote/trafficevent/TrafficEventRepository;->p()I", "move-result p1", "iput p1, p0, Lcom/naver/maps/navi/v2/internal/remote/trafficevent/TrafficEventRepository;->*:I"),
         ops = listOf(Op("I", 2, "invoke-static {p1}, Lcom/naver/maps/navi/mapmatching/RateGate;->ms(I)I\nmove-result p1")),
         labels = mapOf(),
     ),

@@ -1,3 +1,9 @@
+## [1.2.0-dev.1](https://github.com/ocel07/kmaps-nav-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* Support NAVER Map 6.13.1.2 ([abcce2e](https://github.com/ocel07/kmaps-nav-patches/commit/abcce2e17996b8b95244c73430d661778a3cbd47))
+
 ## [1.1.0](https://github.com/ocel07/kmaps-nav-patches/compare/v1.0.1...v1.1.0) (2026-11-25)
 
 ### ✨ New Features
