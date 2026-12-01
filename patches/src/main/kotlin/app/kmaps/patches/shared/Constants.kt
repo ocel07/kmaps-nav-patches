@@ -48,6 +48,7 @@ object Constants {
         appIconColor = 0x3B5CFF,
         signatures = setOf("90351f2e6ce0c95c3696dde9c090e803c0a0d8e3d64ce53375c9c6003cf0f8e2"),
         targets = listOf(
+            AppTarget(version = "11.9.1.4179"),
             AppTarget(version = "11.8.4.4075"),
         ),
     )

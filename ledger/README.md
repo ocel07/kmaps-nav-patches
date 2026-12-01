@@ -21,8 +21,12 @@
 | `kakao_ledger_6.33.0.tsv` | 464행: PATCHED 7 · OK 72 · INACTIVE 35 · OUT 350 · 미분류 0 (6.32와 같은 코드, R8 줄 번호만 다름) |
 | `tmap_rules_11.8.4.4075.tsv` | TMAP Java 규칙(아래 "TMAP"). 판정 근거 상위 프로젝트 `docs/tmap/J_java.md` |
 | `tmap_java_ledger_11.8.4.4075.tsv` | 222행: PATCHED 16 · OK 32 · INACTIVE 9 · OUT 165 · 미분류 0 |
+| `tmap_rules_11.9.1.4179.tsv` | 11.9.1.4179 규칙(11.8.4.4075 규칙 재키잉). **R8이 SourceFile을 전역 map-id로 바꿔 `src:`가 무의미** → 앱 난독화 클래스는 이 버전 경로가 키(카카오 6.33.0식). GMS·광고는 패키지 와일드카드. **다음 버전은 이 파일에서 시작** |
+| `tmap_java_ledger_11.9.1.4179.tsv` | 152행: PATCHED 9 · OK 38 · INACTIVE 8 · OUT 97 · 미분류 0 |
 | `tmap_native_rules_11.8.4.4075.tsv` | TMAP 네이티브 규칙: `libNavigationSDK.so`(N2) + `libtmapnavigationengine.so`(N1, 전부 INACTIVE) |
 | `tmap_native_ledger_11.8.4.4075.tsv` | 120행: PATCHED 45(바이트 패치 28 + 후보 17) · OK 54 · INACTIVE 21 · 미분류 0 |
+| `tmap_native_rules_11.9.1.4179.tsv` | 11.9.1.4179 네이티브 규칙(N2-7 카운터 +0x320→+0x328, 후방카메라 SDI +0x3ae0→+0x3ae8, GetAndoSDIInfo→GetAndoDriveInfo). PATCH 행은 `navsdk_11.9.1.4179.json` 기준 |
+| `tmap_native_ledger_11.9.1.4179.tsv` | 119행: PATCHED 45(바이트 패치 28 + 후보 17) · OK 53 · INACTIVE 21 · 미분류 0 |
 
 도구는 `../tools/`, 중간 산출물(후보 목록, smali 트리)은 저장소 밖에 둔다(앱 코드가 들어 있음).
 
@@ -60,6 +64,7 @@ TMAP은 원장이 둘이다. Java(위치 공급·필터·큐, `TmapPatch.kt` J1~
 **Java 키**: 엔진 SDK `com/skt/tmap/engine/navigation/**`는 클래스 이름이 남고 `.source`가 `SourceFile`로 지워져 있어 **클래스 경로**가 키다.
 앱 패키지의 난독화 클래스(`com/skt/tmap/location/m`, `engine/i$c` 등)는 원래 소스 이름이 남아 있어 `--srcmap`으로 **`src:TmapNaviLocationManager.java`** 가 키가 된다(카카오맵과 같은 방식, `TmapPatch.kt` J2도 `src:`).
 즉 한 번의 `--srcmap` 스캔에서 이름이 남은 클래스는 경로, 난독화된 것은 소스 파일 이름으로 자동으로 갈린다. R8 합성 클래스(`R8$$SyntheticClass`)만 경로가 남는다(아직 후보 없음).
+  **11.9.1.4179부터는 R8이 SourceFile을 앱 전역 하나의 map-id(`r8-map-id-…`)로 바꿔 `src:파일이름` 키가 전부 무의미해졌다**(카카오 6.33.0과 같은 평탄화). 그 버전 규칙은 난독화 클래스 경로로 재키잉한다: TmapNaviLocationManager=`com/skt/tmap/location/x`, 앱 FusedLocationProvider=`.../location/d`, GpsPositionInterpolator=`.../location/j`, TmapTunnelLocationAnalyzer=`.../location/z`, ActivityTypeCorrector=`.../location/b`, 재탐색 이벤트(옛 i$c)=`com/skt/tmap/engine/l`. GMS·광고는 `lib:` 대신 `com/google/android/gms/**`·`com/naver/**` 패키지 와일드카드로. `TmapPatch.kt`의 J2/S1도 버전별 사이트(`optional`+`requiredIn`)로 둔다.
 - 스캔 범위 `--pkg com/skt/tmap/engine,com/tmapmobility/tmap/tmapnavigationengine,com/skt/tmap/location` + `--locreq-all`.
 - 미패치로 남긴 J13~J18(표본 창, 낮음)은 `OK` + reason "미패치(낮음)"로 적었다. 패치하면 `PATCHED`로 바꾼다.
 - 범위 밖 와일드카드: GMS(`lib:`), 도보·대중교통, AI 안경, 도착 알림, A.(adot), MoEngage, Wi-Fi 에이전트, 위치 리포트 서비스, `engine/navigation/network/**`, `jamming/**`(J27 통계).

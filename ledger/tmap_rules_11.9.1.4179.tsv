@@ -1,0 +1,70 @@
+# TMAP 11.9.1.4179 Java ledger rules: 판정 근거 docs/tmap/J_java.md (J1~J30, 6절 탐지 후보 판정).
+# 엔진 SDK(com/skt/tmap/engine/navigation/**)는 클래스 이름이 남아 클래스 경로가 키.
+# 11.9.1.4179부터 R8이 SourceFile을 전역 map-id로 바꿔 src:파일이름 키가 무의미해졌다(11.8.4.4075은 src: 사용).
+#   → 앱 패키지의 난독화 클래스는 이 버전의 난독화 클래스 경로가 키다(카카오 6.33.0과 같은 상황):
+#   TmapNaviLocationManager=com/skt/tmap/location/x, FusedLocationProvider(앱)=com/skt/tmap/location/d,
+#   GpsPositionInterpolator=com/skt/tmap/location/j, TmapTunnelLocationAnalyzer=com/skt/tmap/location/z,
+#   ActivityTypeCorrector=com/skt/tmap/location/b, DriveStatusChangedListener(재탐색 이벤트, 옛 i$c)=com/skt/tmap/engine/l.
+# J2/S1 패치 지점은 TmapPatch.kt가 버전별로 둔다(J2 onLocationChanged는 스캔 후보 아님; S1 com/skt/tid는 스캔 범위 밖).
+# 내비 경로는 정확한 키(n만 *), 범위 밖(도보·안경·도착 알림·AI 비서·마케팅·네트워크·GMS·광고)만 파일/패키지 와일드카드.
+kind	class	desc	detail	n	verdict	ref	reason
+# 패치 지점: export_patches_morphe.py --app tmap (TmapPatch.kt TMAP_SITES), ID = note 첫 단어
+PATCH	*	*	*	*	PATCHED	@patch_id	TmapPatch.kt TMAP_SITES 지점
+# 범위 밖
+*	com/google/android/gms/**	*	*	*	OUT		GMS 위치 라이브러리 내부(LocationRequest/Builder, zz*)
+*	com/naver/**	*	*	*	OUT		네이버 GFP 광고 SDK 위치 사용
+*	androidx/car/app/**	*	*	*	OUT		Android Auto 호스트 위치 전달(1000 ms). 헤드유닛 내비 경로 아님
+*	com/tmapmobility/tmap/destinationalarmlib/**	*	*	*	OUT		도착 알림 라이브러리(destinationalarmlib)
+*	com/tmapmobility/tmap/feature/aiglasses/**	*	*	*	OUT		AI 안경 기능 위치 서비스
+*	com/tmapmobility/transit/**	*	*	*	OUT		대중교통 도보 안내(난독화 클래스)
+*	com/tmapmobility/adot/**	*	*	*	OUT		A. (adot) AI 비서 SDK 위치 관리자
+*	com/moengage/**	*	*	*	OUT		MoEngage 마케팅 SDK
+*	com/skt/wifiagent/**	*	*	*	OUT		Wi-Fi 에이전트 GPS 서비스(2000 ms)
+*	com/skt/tmap/location/TmapReportLocationService	*	*	*	OUT		위치 리포트 서비스(5000 ms Fused, 묶음 업로드). 차량 내비 경로 아님
+*	com/skt/tmap/location/infrascanner/**	*	*	*	OUT		RF 인프라 스캐너(주기 게이트 뒤 리포트). 차량 내비 경로 아님(J29)
+*	com/skt/tmap/engine/navigation/network/**	*	*	*	OUT		네트워크(재시도·헤더·타임아웃)
+*	com/skt/tmap/engine/navigation/jamming/**	*	*	*	OUT	J27	GPS 재밍 구역 통계 → JammingStatsReporter 업로드만(상태 소비자 없음)
+# 재탐색 이벤트(옛 i$c/TmapRouteRepository, DriveStatusChangedListener): fix 수와 무관
+WINDOW	com/skt/tmap/engine/l	()V	size ge 10	*	OK	J30	재탐색/break 이벤트 횟수(10분 10회), fix 수와 무관
+WINDOW	com/skt/tmap/engine/l	()V	size lt 10	*	OK	J30	재탐색/break 이벤트 횟수, fix 수와 무관
+WINDOW	com/skt/tmap/engine/l	()V	size eq 2	*	OK	J30	재탐색/break 이벤트 상태 비교(ArrayDeque, [BREAK]/[REROUTE] count), fix 수와 무관
+WINDOW	com/skt/tmap/engine/l	()V	size eq 3	*	OK	J30	재탐색/break 이벤트 상태 비교, fix 수와 무관
+WINDOW	com/skt/tmap/engine/l	()V	size eq 4	*	OK	J30	재탐색/break 이벤트 상태 비교, fix 수와 무관
+COUNTER	com/skt/tmap/engine/l	(Lcom/skt/tmap/engine/navigation/data/RGData;)V	I+1	*	OK	J30	같은 자리 주기 재탐색 횟수(이벤트)
+# 내비 경로(정확한 키)
+COUNTER	com/skt/tmap/engine/navigation/TrafficSignalInfoRepository	()V	I-1	*	OK	J26	1000 ms 코루틴 루프에서 신호 잔여초 −1(시간 기준)
+COUNTER	com/skt/tmap/engine/navigation/livedata/ObservableDrivingData	(Lcom/skt/tmap/engine/navigation/network/ndds/NddsDataType$DestSearchFlag;)V	I+1	*	OK		재탐색 완료 이벤트 횟수
+COUNTER	com/skt/tmap/engine/navigation/livedata/ObservableDrivingData	(Lcom/skt/tmap/engine/navigation/data/RGData;)V	I+1	*	OK	J25	maxSpeed+1 비교(카운터 아님)
+TIMER	com/skt/tmap/engine/navigation/LockableHandler	(Landroid/os/Message;)V	Handler;->postDelayed	*	OK		잠금 중 메시지 재전송 유틸, fix 무관
+TIMER	com/skt/tmap/engine/navigation/location/AutoDriveLocationProvider	(I)V	ScheduledExecutorService;->scheduleWithFixedDelay	*	INACTIVE		모의 주행(autoDrive) 공급자
+COUNTER	com/skt/tmap/engine/navigation/location/CsvFileReader	()V	I+1	*	INACTIVE		CSV 파일 재생(히든 설정 3)
+LOCREQ	com/skt/tmap/engine/navigation/location/FusedLocationProvider	*	*	*	INACTIVE		SDK 쪽 Fused 공급자. 앱은 com/skt/tmap/location/d(FusedLocationProvider.kt)를 씀(SDK 외부 연동용)
+LOCREQ	com/skt/tmap/engine/navigation/location/GpsProvider	(I)V	LocationManager;->requestLocationUpdates	*	PATCHED	J1	gps 요청 1000 ms 고정(인자 무시) → 100 ms
+LOCREQ	com/skt/tmap/engine/navigation/location/GpsProvider	()V	LocationManager;->requestLocationUpdates	*	OK		1회 요청(0 ms)
+COUNTER	com/skt/tmap/engine/navigation/location/KalmanLocationFilter	(Landroid/location/Location;ZDDF)Z	I+1	*	OK	J24	SAFE_DRIVE 전용 칼만, 예측 dt = 실제 시각 차(초기 수렴 횟수만)
+ONE_SEC	com/skt/tmap/engine/navigation/location/KalmanLocationFilter	*	1.0	*	OK	J24	칼만 예측·보정 dt = 실제 시각 차(시간 기준)
+WINDOW	com/skt/tmap/engine/navigation/location/LocationReliabilityChecker	(Landroid/location/Location;)V	size le 10	*	OK	J17	미패치(낮음): 거부 fix 버퍼 10개(10 s → 1 s 분량). 나이 가중은 시간 기준
+WINDOW	com/skt/tmap/engine/navigation/location/LocationReliabilityChecker	()Z	size lt 3	*	OK	J17	미패치(낮음): 통계 복구 최소 3개(10 s 거부 뒤, 시간 조건 먼저)
+COUNTER	com/skt/tmap/engine/navigation/location/LocationReliabilityCheckerV2	(Landroid/location/Location;Ljava/lang/String;Z)Z	I+1	*	PATCHED	J5	연속 거부 20회 강제 수용 → getMaxConsecutiveReject를 gps 주기로 환산(UbxTmap.perSecond)
+COUNTER	com/skt/tmap/engine/navigation/location/SpeedSmoother	(Landroid/location/Location;)F	I+1	*	OK	J16	smoothingAppliedCount는 로그용. EMA 표본 단위(J16)는 미패치(낮음)
+TIMER	com/skt/tmap/engine/navigation/location/TmapLocationManager	()V	Handler;->postDelayed	*	OK		리스너 제거 뒤 100 ms 지연 처리
+TIMER	com/skt/tmap/engine/navigation/location/TmapLocationManager	(Lcom/skt/tmap/engine/navigation/location/TmapLocationManager$OnLocationRequestComplete;)V	Timer;->schedule	*	OK		현재 위치 1회 요청 30 s 타임아웃
+TIMER	com/skt/tmap/engine/navigation/location/TmapLocationManager	(Z)V	Handler;->postDelayed	*	OK	J23	마지막 fix 뒤 1 s/2 s에 dummy(시간 기준)
+TIMER	com/skt/tmap/engine/navigation/location/gpsblocklog/BlockDetector	()V	Handler;->postDelayed	*	OK		GPS 끊김 감시 타이머(ms 기준, fix마다 재무장). 로그 전용
+COUNTER	com/skt/tmap/engine/navigation/location/gpsblocklog/BlockDetector	(JLjava/lang/String;)V	I+1	*	OUT		GPS 끊김 로그 통계 카운트
+TIMER	com/skt/tmap/engine/navigation/location/gpsblocklog/BlockDetector	(JLjava/lang/String;)V	Handler;->postDelayed	*	OK		GPS 끊김 감시 타이머(ms 기준, fix마다 재무장). 로그 전용
+COUNTER	com/skt/tmap/engine/navigation/location/gpsblocklog/BlockDetector	(JLjava/lang/String;Z)V	I+1	*	OUT		GPS 끊김 로그 통계 카운트
+TIMER	com/skt/tmap/engine/navigation/location/gpsblocklog/BlockDetector	(JLjava/lang/String;Z)V	Handler;->postDelayed	*	OK		GPS 끊김 감시 타이머(ms 기준, fix마다 재무장). 로그 전용
+TIMER	com/skt/tmap/engine/navigation/location/gpsblocklog/BlockDetector	(Lcom/skt/tmap/engine/navigation/location/gpsblocklog/TriggerType;Lcom/skt/tmap/engine/navigation/data/DriveMode;)V	Handler;->postDelayed	*	OK		GPS 끊김 감시 타이머(ms 기준, fix마다 재무장). 로그 전용
+COUNTER	com/skt/tmap/engine/navigation/util/LowPassFilter	(F)V	I+1	*	OK	J14	고정 크기 링(size/head). 표본 창 5(J14 터널 진입 속도, J15 자동 줌)는 미패치(낮음)
+WINDOW	com/skt/tmap/engine/navigation/util/PeakDataDetector	(Ljava/util/List;)Z	size ge 3	*	OUT	J28	GPSJumpingMonitor 로그 전용
+WINDOW	com/skt/tmap/engine/navigation/util/PeakDataDetector	(Ljava/util/List;)Z	size ne 3	*	OUT	J28	GPSJumpingMonitor 로그 전용
+# 앱 패키지 난독화 클래스(이 버전의 경로가 키)
+COUNTER	com/skt/tmap/location/b	(FI)I	I+1	*	OK	J21	ActivityTypeCorrector: >15 km/h 3회 연속이면 VEHICLE 확정. 10 Hz에서 0.3 s, 결과가 차량이라 해 없음
+LOCREQ	com/skt/tmap/location/d	(I)V	*	*	PATCHED	J2	앱 Fused 1000 ms(HIGH_ACCURACY) 요청은 그대로, gps가 흐르는 동안 fused fix는 J2(UbxTmap.accept)가 버림
+TIMER	com/skt/tmap/location/j	()V	Timer;->scheduleAtFixedRate	*	OK	J22	GpsPositionInterpolator 33 ms Timer, 구간 길이 = 실제 도착 간격(시간 기준)
+WINDOW	com/skt/tmap/location/x	(Landroid/location/Location;)V	size le 80	*	OUT	J28	TmapNaviLocationManager: GoldenEye 수집 80표본 묶음(원격 설정, 로그·업로드)
+TIMER	com/skt/tmap/location/x	(Lcom/skt/tmap/engine/navigation/location/TmapLocationManager$OnLocationRequestComplete;)V	Timer;->schedule	*	OK		TmapNaviLocationManager: 현재 위치 1회 요청 10 s 타임아웃
+WINDOW	com/skt/tmap/location/z	(Landroid/content/Context;Landroid/location/Location;I)V	size le 5	*	OK	J13	미패치(낮음): TmapTunnelLocationAnalyzer 터널 이탈 뒤 속도 표본 5개면 터널 종료(5 s → 0.5 s). 터널 로그·센서만, 안내 무관
+WINDOW	com/skt/tmap/location/z	(Landroid/content/Context;Landroid/location/Location;I)V	size lt 5	*	OK	J13	미패치(낮음): TmapTunnelLocationAnalyzer 터널 이탈 뒤 속도 표본 5개면 터널 종료(5 s → 0.5 s). 터널 로그·센서만, 안내 무관
+ONE_SEC	com/skt/tmap/location/z	(FLandroid/location/Location;IZ)Landroid/location/Location;	1.0	*	OK	J13	TmapTunnelLocationAnalyzer 터널 DR 위치 생성(공간·시간 기준 보정)
